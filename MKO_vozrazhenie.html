@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тренажёр возражений — Pro.списание</title>
+<style>
+:root{--bg:#f4f8fc;--card:#fff;--ink:#172b46;--muted:#5a6c82;--line:#d0dce8;--blue:#1655a3;--soft:#e8f0fb;--green:#2e7d32;--red:#c62828}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;position:sticky;top:0;z-index:10}
+h1{margin:0;font-size:16px;color:var(--blue)}
+.wrap{max-width:860px;margin:auto;padding:12px 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+h2{font-size:15px;margin:0 0 8px;color:var(--blue)}
+.muted{color:var(--muted);font-size:12px}
+.obj-btn{display:block;width:100%;text-align:left;padding:10px 12px;margin:5px 0;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;font:inherit;font-size:13.5px;transition:all .12s}
+.obj-btn:hover{border-color:var(--blue);background:#f8fbff}
+.obj-btn.done{border-color:var(--green);background:#eff8f1}
+.obj-btn.done::after{content:' ✓';color:var(--green);font-weight:700}
+.msg{padding:10px 12px;border-radius:8px;margin:8px 0;font-size:13.5px;max-width:88%}
+.msg.client{background:#f0f2f5;border-left:3px solid var(--muted)}
+.msg.you{background:var(--soft);border-left:3px solid var(--blue);margin-left:auto}
+.msg .who{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+.choice{display:block;width:100%;text-align:left;padding:10px 12px;margin:5px 0;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;font:inherit;font-size:13.5px;transition:all .12s}
+.choice:hover{border-color:var(--blue);background:#f8fbff}
+.choice.good{border-color:var(--green);background:#eff8f1}
+.choice.bad{border-color:var(--red);background:#fff3f3}
+.choice:disabled{cursor:default;opacity:.9}
+.reaction{padding:9px 12px;border-radius:8px;margin:8px 0;font-size:13px}
+.reaction.ok{background:#eff8f1;border-left:3px solid var(--green)}
+.reaction.no{background:#fff3f3;border-left:3px solid var(--red)}
+.reaction b{display:block;margin-bottom:2px;font-size:12px}
+.reaction.ok b{color:var(--green)}
+.reaction.no b{color:var(--red)}
+textarea{width:100%;padding:9px 11px;border:1px solid #bdcad9;border-radius:8px;font:inherit;font-size:13.5px;min-height:60px;resize:vertical}
+button.primary{padding:8px 14px;border:0;border-radius:7px;background:var(--blue);color:#fff;cursor:pointer;font:inherit;font-size:13px;font-weight:500;margin-top:6px}
+button.primary:hover{background:#12468a}
+button.secondary{padding:7px 12px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);cursor:pointer;font:inherit;font-size:13px}
+button.secondary:hover{border-color:var(--blue)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.hidden{display:none!important}
+footer{color:var(--muted);font-size:11px;padding:8px 0 20px;text-align:center}
+@media(max-width:600px){header{position:static}.wrap{padding:8px}.card{padding:10px}.msg{max-width:95%}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Тренажёр возражений — Pro.списание</h1>
+  <div class="muted" id="progressLine"></div>
+</header>
+
+<main class="wrap" id="app"></main>
+
+<footer>Учебный материал. Не является юридическим заключением или обещанием результата.</footer>
+
+<script>
+/* ===== ДАННЫЕ: ВОЗРАЖЕНИЯ ===== */
+const OBJECTIONS = [
+  // 1. Время и откладывание
+  {
+    id:'later', title:'«Не сейчас, потом»', cat:'Время',
+    steps:[
+      { client:'Не сейчас, потом.', q:'Что ответите?',
+        opts:[
+          {t:'Ну вы же понимаете, что потом будет хуже.', ok:false, why:'Давление. Клиент закроется.'},
+          {t:'Я вас понял, бывает, что хочется отложить. Правильно ли я понимаю, что основная причина — желание перенести, а проблема всё ещё актуальна?', ok:true, why:'Присоединение + уточнение. Клиент подтвердит актуальность.'},
+          {t:'Хорошо, тогда до свидания.', ok:false, why:'Преждевременное завершение. Причина не выяснена.'}
+        ]},
+      { client:'Да, проблема актуальна, просто хочу отложить.', q:'Что дальше?',
+        opts:[
+          {t:'Вы должны решить это сейчас, иначе будет поздно.', ok:false, why:'Ложная срочность. Давление.'},
+          {t:'Сейчас можно разобрать ситуацию спокойно и получить пошаговый план. Чем раньше, тем быстрее можно остановить рост долга. Если откладывать, долг будет увеличиваться.', ok:true, why:'Аргумент по фактам. Без гарантий.'},
+          {t:'Мы лучшие на рынке, у нас 1700 клиентов.', ok:false, why:'Не связано с потребностью клиента. Реклама.'}
+        ]},
+      { client:'Понятно, но я всё равно хочу подумать.', q:'Как зафиксируете?',
+        opts:[
+          {t:'Ну что, договорились?', ok:false, why:'Не проверяет сомнение. Проскакивает фиксацию.'},
+          {t:'Скажите, сама проблема для вас всё-таки важнее, чем откладывание встречи?', ok:true, why:'Проверка сомнения. Клиент сам ответит.'},
+          {t:'Вы согласны, что я прав?', ok:false, why:'Спор и давление.'}
+        ]}
+    ]
+  },
+  {
+    id:'work', title:'«Сегодня не могу — я работаю»', cat:'Время',
+    steps:[
+      { client:'Сегодня не могу — я работаю.', q:'Что ответите?',
+        opts:[
+          {t:'Понимаю, работа — приоритет. Во сколько вы заканчиваете?', ok:true, why:'Присоединение + уточнение. Ищете окно после работы.'},
+          {t:'Работа не важнее ваших долгов.', ok:false, why:'Обесценивает. Вызывает сопротивление.'},
+          {t:'Хорошо, тогда в другой раз.', ok:false, why:'Пассивность. Разговор не движется.'}
+        ]},
+      { client:'Заканчиваю в 19:00.', q:'Что дальше?',
+        opts:[
+          {t:'Тогда давайте зафиксируем время после работы — какое удобнее?', ok:true, why:'Предложение конкретного шага. Без давления.'},
+          {t:'В офисе мы фиксируем картину и подбираем вариант. Если сейчас есть окно — лучше использовать его.', ok:false, why:'Аргумент есть, но нет перехода к фиксации. Клиент может согласиться, но не записаться.'},
+          {t:'Вы же на работу ходите зарабатывать? А если банки начнут списывать деньги?', ok:false, why:'Запугивание. Давление.'}
+        ]}
+    ]
+  },
+  {
+    id:'busy', title:'«Мне некогда» / «Нет времени»', cat:'Время',
+    steps:[
+      { client:'Мне некогда.', q:'Что ответите?',
+        opts:[
+          {t:'Понимаю, не буду задерживать. Когда вам удобно вернуться к разговору?', ok:true, why:'Присоединение + уточнение. Согласовываете время.'},
+          {t:'Это займёт всего 2 минуты.', ok:false, why:'Обесценивает занятость клиента.'},
+          {t:'Тогда я перезвоню позже.', ok:false, why:'Без согласования времени. Клиент может не ждать.'}
+        ]}
+    ]
+  },
+  {
+    id:'weekend', title:'«Работаю с 10 до 20 / только выходные»', cat:'Время',
+    steps:[
+      { client:'Я работаю с 10 до 20, постоянно задерживаюсь. Смогу только в выходные.', q:'Что ответите?',
+        opts:[
+          {t:'Понимаю, с таким графиком сложно планировать. Правильно понимаю, ограничение только время, или есть сомнения?', ok:true, why:'Присоединение + уточнение. Проверяете, нет ли других причин.'},
+          {t:'Тогда давайте в выходные.', ok:false, why:'Соглашается без проверки. Может быть скрытая причина.'},
+          {t:'В выходные офис не работает.', ok:false, why:'Создаёт барьер. Не ищет решение.'}
+        ]}
+    ]
+  },
+
+  // 2. Цена
+  {
+    id:'price', title:'«Сколько стоят ваши услуги?»', cat:'Цена',
+    steps:[
+      { client:'Сколько стоят ваши услуги?', q:'Что ответите?',
+        opts:[
+          {t:'Наши цены начинаются от 50 000 рублей.', ok:false, why:'Называет цифру без проверки фактов. Обещание, которое нельзя подтвердить.'},
+          {t:'Справедливый вопрос. Вам назвать диапазон или разобрать после уточнения объёма?', ok:true, why:'Присоединение + выбор. Клиент сам решает, как получить информацию.'},
+          {t:'Это дорого, но оно того стоит.', ok:false, why:'Не отвечает на вопрос. Звучит как оправдание.'}
+        ]},
+      { client:'Давайте диапазон.', q:'Что дальше?',
+        opts:[
+          {t:'Не переживайте, мы дешевле всех.', ok:false, why:'Неподтверждённое сравнение. Реклама.'},
+          {t:'Диапазон зависит от количества кредиторов и стадии. Уточню пару фактов — и назову точнее.', ok:true, why:'Честно. Связывает цену с фактами.'},
+          {t:'Цены разные, зависит от ситуации.', ok:false, why:'Уклончивый ответ. Не снимает тревогу.'}
+        ]},
+      { client:'Хорошо, спрашивайте.', q:'Задайте один уточняющий вопрос о долге.',
+        input:true, keywords:['сколько','кредит','долг','просрочк','кредитор','сумм'], minHits:2,
+        reaction:'Клиент: «Три кредита, просрочка два месяца».',
+        retryHint:'Добавьте: сколько, кредитов, просрочка, сумма.'}
+    ]
+  },
+  {
+    id:'price_hard', title:'«Назовите цену сейчас» (настаивает)', cat:'Цена',
+    steps:[
+      { client:'Нет, назовите цену сейчас. Я не буду ничего рассказывать.', q:'Что ответите?',
+        opts:[
+          {t:'Слышу ваше требование. Правильно понимаю, вы опасаетесь накруток и изменения цены позже?', ok:true, why:'Присоединение + уточнение. Переводит в диалог.'},
+          {t:'Хорошо, 50 000 рублей.', ok:false, why:'Называет цифру без фактов. Создаёт ложные ожидания.'},
+          {t:'Без разговора я не могу назвать цену.', ok:false, why:'Отказ. Клиент может уйти.'}
+        ]},
+      { client:'Да, боюсь, что цена вырастет.', q:'Что дальше?',
+        opts:[
+          {t:'Чтобы не вводить в заблуждение, финальную стоимость называем после проверки данных. Давайте закрепим консультацию — и вы получите точные цифры.', ok:true, why:'Аргумент + фиксация. Честно и без давления.'},
+          {t:'Цена не вырастет, обещаю.', ok:false, why:'Гарантия без оснований.'},
+          {t:'Тогда я не знаю, чем вам помочь.', ok:false, why:'Пассивность. Разговор завершён.'}
+        ]}
+    ]
+  },
+
+  // 3. Недоверие
+  {
+    id:'scam', title:'«Вы мошенники»', cat:'Недоверие',
+    steps:[
+      { client:'Вы мошенники.', q:'Что ответите?',
+        opts:[
+          {t:'Мы не мошенники, вот наши документы.', ok:false, why:'Защищается. Звучит как оправдание.'},
+          {t:'Понимаю ваши сомнения. Верно ли я понимаю, что опасения связаны с тем, что вы не знаете компанию и её репутацию?', ok:true, why:'Присоединение + уточнение. Не спорит.'},
+          {t:'Ну, не хотите — не надо.', ok:false, why:'Обесценивает. Разговор завершён.'}
+        ]},
+      { client:'Да, я вас не знаю.', q:'Что дальше?',
+        opts:[
+          {t:'Мы работаем официально, по 127-ФЗ, все действия фиксируются в договоре. Вы можете прийти в офис и посмотреть документы.', ok:true, why:'Аргумент по фактам. Предлагает проверку.'},
+          {t:'Нас все знают, мы 4 года на рынке.', ok:false, why:'Общие слова. Не даёт опоры.'},
+          {t:'Хорошо, я положу трубку.', ok:false, why:'Преждевременное завершение.'}
+        ]},
+      { client:'Хорошо, пришлите документы.', q:'Как зафиксируете?',
+        opts:[
+          {t:'Согласны, что лично ознакомиться с документами надёжнее, чем делать вывод по телефону?', ok:true, why:'Проверка сомнения. Подводит к следующему шагу.'},
+          {t:'Ну что, теперь доверяете?', ok:false, why:'Давление. Клиент ещё не посмотрел.'},
+          {t:'Хорошо, жду вашего решения.', ok:false, why:'Пассивность. Разговор не движется.'}
+        ]}
+    ]
+  },
+  {
+    id:'spam', title:'«У вас номер в спаме»', cat:'Недоверие',
+    steps:[
+      { client:'Мне высвечивается, что ваш номер — спам.', q:'Что ответите?',
+        opts:[
+          {t:'Понимаю, это может настораживать. Верно ли я понимаю, что вы не ожидали звонка и хотите убедиться, что это безопасно?', ok:true, why:'Присоединение + уточнение. Снимает напряжение.'},
+          {t:'Это ошибка, мы не спам.', ok:false, why:'Отрицание. Не убеждает.'},
+          {t:'Тогда я не буду продолжать.', ok:false, why:'Преждевременное завершение.'}
+        ]},
+      { client:'Да, я не уверен.', q:'Что дальше?',
+        opts:[
+          {t:'Мы работаем только с входящими обращениями. Вы оставляли заявку — могу назвать дату и источник, если это подтверждено. Хотите, чтобы я это уточнил?', ok:true, why:'Аргумент по фактам. Предлагает проверку.'},
+          {t:'Даже банки не могут гарантировать сохранность данных, а мы не передаём контакты третьим лицам.', ok:true, why:'Ещё один аргумент. Можно использовать как продолжение.'},
+          {t:'Не верите — ваше право.', ok:false, why:'Обесценивает. Разговор завершён.'}
+        ]}
+    ]
+  },
+
+  // 4. Потребность и сомнение
+  {
+    id:'think', title:'«Мне нужно подумать»', cat:'Потребность',
+    steps:[
+      { client:'Мне нужно подумать.', q:'Что ответите?',
+        opts:[
+          {t:'Конечно, решение лучше принимать спокойно. Что именно хотите обдумать: стоимость, доверие или юридические последствия?', ok:true, why:'Присоединение + уточнение. Клиент сам назовёт причину.'},
+          {t:'Что тут думать, всё очевидно.', ok:false, why:'Обесценивает сомнения.'},
+          {t:'Хорошо, думайте, я перезвоню.', ok:false, why:'Теряется инициатива. Причина не выяснена.'}
+        ]},
+      { client:'Скорее цену. Не понимаю, за что платить.', q:'Что дальше?',
+        opts:[
+          {t:'Понимаю. Вам назвать диапазон или разобрать после уточнения объёма?', ok:true, why:'Возвращает к цене через выбор. Без давления.'},
+          {t:'Наши цены начинаются от 50 000 рублей.', ok:false, why:'Называет цифру без фактов.'},
+          {t:'Цены разные, зависит от ситуации.', ok:false, why:'Уклончивый ответ.'}
+        ]}
+    ]
+  },
+  {
+    id:'not_urgent', title:'«У меня пока нет просрочек — не срочно»', cat:'Потребность',
+    steps:[
+      { client:'У меня пока нет просрочек, никто не трогает — значит не срочно.', q:'Что ответите?',
+        opts:[
+          {t:'Понимаю: пока спокойно, кажется, что можно отложить. Верно понимаю, что вы хотите не довести до просрочки, но пока не видите, что делать?', ok:true, why:'Присоединение + уточнение. Проверяет реальную потребность.'},
+          {t:'Как раз отсутствие просрочек — лучший момент, чтобы подготовиться. Потом решения принимаются на эмоциях.', ok:true, why:'Аргумент. Можно использовать после уточнения.'},
+          {t:'Ну, значит, вам ничего не нужно.', ok:false, why:'Преждевременное завершение.'}
+        ]},
+      { client:'Да, хочу подготовиться.', q:'Как зафиксируете?',
+        opts:[
+          {t:'Этот момент стал ясен? Давайте не будем затягивать — зафиксируем ближайшее время, пока ситуация управляемая?', ok:true, why:'Проверка + фиксация. Без давления.'},
+          {t:'Тогда вам точно нужно к нам.', ok:false, why:'Давление. Не связано с потребностью.'},
+          {t:'Хорошо, подумайте.', ok:false, why:'Пассивность.'}
+        ]}
+    ]
+  },
+
+  // 5. Конкуренты
+  {
+    id:'other_company', title:'«Я выбрал другую компанию»', cat:'Конкуренты',
+    steps:[
+      { client:'Я уже выбрал другую компанию.', q:'Что ответите?',
+        opts:[
+          {t:'Замечательно, что вы уже начали искать выход. Подскажите, какие гарантии или условия предложила выбранная компания?', ok:true, why:'Присоединение + уточнение. Не спорит.'},
+          {t:'У нас лучше, чем у них.', ok:false, why:'Очерняет конкурента. Не убеждает.'},
+          {t:'Ну, тогда удачи.', ok:false, why:'Преждевременное завершение.'}
+        ]},
+      { client:'Они обещали списать всё за 3 месяца.', q:'Что дальше?',
+        opts:[
+          {t:'Понимаю. Важно сравнить не только обещания, но и договор: что именно фиксируется, какие этапы и ответственность. На консультации юрист может дать второе мнение — без обязательств.', ok:true, why:'Аргумент + предложение шага. Без обесценивания.'},
+          {t:'Они вас обманут.', ok:false, why:'Очернение. Вызывает недоверие к вам.'},
+          {t:'Хорошо, если передумаете — звоните.', ok:false, why:'Пассивность.'}
+        ]}
+    ]
+  },
+  {
+    id:'other_contract', title:'«Уже заключил договор с другой компанией»', cat:'Конкуренты',
+    steps:[
+      { client:'Я уже заключил договор с другой компанией.', q:'Что ответите?',
+        opts:[
+          {t:'Отлично, что вы сделали первый шаг. Подскажите, на каком этапе сейчас дело: суд уже был или всё ещё в подготовке?', ok:true, why:'Присоединение + уточнение. Проверяет стадию.'},
+          {t:'Расторгайте с ними и приходите к нам.', ok:false, why:'Давление. Не учитывает ситуацию.'},
+          {t:'Понятно, тогда до свидания.', ok:false, why:'Преждевременное завершение.'}
+        ]},
+      { client:'Пока подготовка, суда не было.', q:'Что дальше?',
+        opts:[
+          {t:'Здорово, что вы уже действуете. Как в медицине, при серьёзных решениях полезно второе мнение. Наш юрист может изучить договор и подсказать, всё ли идёт оптимально — даже если вы останетесь с текущей компанией.', ok:true, why:'Аргумент + предложение без давления.'},
+          {t:'Они наверняка что-то упустили.', ok:false, why:'Голословное утверждение.'},
+          {t:'Ну, удачи.', ok:false, why:'Пассивность.'}
+        ]}
+    ]
+  },
+
+  // 6. Юридические опасения
+  {
+    id:'bankruptcy', title:'«Это банкротство?»', cat:'Юридические',
+    steps:[
+      { client:'Это банкротство?', q:'Что ответите?',
+        opts:[
+          {t:'Понимаю вопрос. Подскажите, вы хотите полностью списать кредиты и долги, чтобы сумма превратилась в 0, верно?', ok:true, why:'Уточнение цели. Проверяет запрос.'},
+          {t:'Да, это банкротство.', ok:false, why:'Упрощает. Может отпугнуть клиента.'},
+          {t:'Нет, это не банкротство.', ok:false, why:'Отрицание без объяснения.'}
+        ]},
+      { client:'Да, хочу списать всё.', q:'Что дальше?',
+        opts:[
+          {t:'Это процедура по 127-ФЗ. Она включает сбор документов, работу с арбитражным управляющим и списание долгов. Результат именно такой: долги списываются полностью, но процедура имеет последствия и ограничения.', ok:true, why:'Честный аргумент. Не обещает гарантий.'},
+          {t:'Да, мы всё спишем, не переживайте.', ok:false, why:'Гарантия без оснований.'},
+          {t:'Банкротство — это сложно и дорого.', ok:false, why:'Не отвечает на запрос.'}
+        ]}
+    ]
+  },
+  {
+    id:'guarantees', title:'«Какие гарантии?»', cat:'Юридические',
+    steps:[
+      { client:'Какие гарантии?', q:'Что ответите?',
+        opts:[
+          {t:'Понимаю, это важный момент. Верно ли я понимаю, что вас интересуют гарантии результата — полного списания или снижения платежа?', ok:true, why:'Присоединение + уточнение. Разделяет гарантии действий и результата.'},
+          {t:'Мы гарантируем 100% списание.', ok:false, why:'Недопустимое обещание.'},
+          {t:'Гарантий нет, всё зависит от суда.', ok:false, why:'Отпугивает. Не объясняет.'}
+        ]},
+      { client:'Да, гарантии результата.', q:'Что дальше?',
+        opts:[
+          {t:'Мы работаем по 127-ФЗ, все этапы фиксируются в договоре. Гарантируем действия и прозрачность, но исход зависит от документов и суда. На консультации юрист объяснит, какие гарантии мы можем дать в вашем случае.', ok:true, why:'Честно. Разделяет гарантии действий и результата.'},
+          {t:'Суд всегда на нашей стороне.', ok:false, why:'Неправдоподобно. Подрывает доверие.'},
+          {t:'Никаких гарантий, мы не волшебники.', ok:false, why:'Грубо. Отпугивает.'}
+        ]}
+    ]
+  },
+
+  // 7. Отказ и контакт
+  {
+    id:'refusal', title:'«Не звоните мне больше»', cat:'Отказ',
+    steps:[
+      { client:'Не звоните мне больше.', q:'Что ответите?',
+        opts:[
+          {t:'Понял, извините за беспокойство. Отмечу, чтобы больше не беспокоили. Всего доброго.', ok:true, why:'Завершение разговора. Уважение к отказу.'},
+          {t:'Но подождите, у нас же есть выгодное предложение.', ok:false, why:'Дожим после отказа. Нарушение границ.'},
+          {t:'А почему вы так решили?', ok:false, why:'Продающий вопрос после отказа. Клиент уже сказал «нет».'}
+        ]}
+    ]
+  },
+  {
+    id:'no_lead', title:'«Я не оставлял заявку»', cat:'Отказ',
+    steps:[
+      { client:'Я не оставлял никаких заявок.', q:'Что ответите?',
+        opts:[
+          {t:'Понимаю, неожиданный звонок может насторожить. Могу назвать источник и дату, если они подтверждены. Хотите, чтобы мы прекратили контакт?', ok:true, why:'Присоединение + проверка + уважение к отказу.'},
+          {t:'Вы точно оставляли, у нас есть база.', ok:false, why:'Спор. Не учитывает возможность ошибки.'},
+          {t:'Тогда извините.', ok:false, why:'Коротко, но не проверяет, действительно ли клиент хочет прекратить контакт.'}
+        ]}
+    ]
+  },
+  {
+    id:'many_calls', title:'«Вы уже 10 раз звоните»', cat:'Отказ',
+    steps:[
+      { client:'Вы мне уже 10 раз звоните, ничего не нужно, отстаньте.', q:'Что ответите?',
+        opts:[
+          {t:'Я вас услышал, понимаю вашу реакцию, это действительно раздражает. Верно ли я понимаю, что вас смутило именно количество звонков, а сама тема услуги вам неинтересна?', ok:true, why:'Присоединение + уточнение. Разделяет раздражение и интерес к услуге.'},
+          {t:'Мы звоним только тем, кто оставлял заявку.', ok:false, why:'Спор. Не снимает раздражение.'},
+          {t:'Хорошо, больше не будем.', ok:false, why:'Не проверяет, есть ли интерес к теме.'}
+        ]}
+    ]
+  }
+];
+
+/* ===== СОСТОЯНИЕ ===== */
+let state = { screen:'list', objId:null, step:0, completed:new Set(), history:{} };
+const KEY='mko_objection_trainer_v1';
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({completed:[...state.completed], history:state.history})); }catch(e){} }
+function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d){ state.completed=new Set(d.completed||[]); state.history=d.history||{}; } }catch(e){} }
+
+/* ===== РЕНДЕР ===== */
+const app=document.getElementById('app');
+
+function updateProgress(){
+  const done=state.completed.size;
+  document.getElementById('progressLine').textContent = done>0 ? `Пройдено: ${done} из ${OBJECTIONS.length}` : '';
+}
+
+function render(){
+  updateProgress();
+  if(state.screen==='list') renderList();
+  else if(state.screen==='dialog') renderDialog();
+  else if(state.screen==='done') renderDone();
+}
+
+function renderList(){
+  app.innerHTML='';
+  const card=document.createElement('div');
+  card.className='card';
+  const h=document.createElement('h2'); h.textContent='Выберите возражение';
+  card.append(h);
+  OBJECTIONS.forEach(o=>{
+    const b=document.createElement('button');
+    b.className='obj-btn'+(state.completed.has(o.id)?' done':'');
+    b.textContent=o.title;
+    b.onclick=()=>{ state.objId=o.id; state.step=0; state.screen='dialog'; render(); };
+    card.append(b);
+  });
+  if(state.completed.size>0){
+    const row=document.createElement('div'); row.className='row';
+    const reset=document.createElement('button'); reset.className='secondary'; reset.textContent='Сбросить прогресс';
+    reset.onclick=()=>{ if(confirm('Сбросить весь прогресс?')){ state.completed=new Set(); state.history={}; save(); render(); } };
+    row.append(reset); card.append(row);
+  }
+  app.append(card);
+}
+
+function renderDialog(){
+  const obj=OBJECTIONS.find(o=>o.id===state.objId);
+  if(!obj){ state.screen='list'; render(); return; }
+  const step=obj.steps[state.step];
+  const hist=state.history[obj.id]||{};
+
+  app.innerHTML='';
+  const back=document.createElement('button'); back.className='secondary'; back.textContent='← К списку';
+  back.onclick=()=>{ state.screen='list'; state.objId=null; state.step=0; render(); };
+  app.append(back);
+
+  const dialog=document.createElement('div'); dialog.className='card'; dialog.style.marginTop='8px';
+
+  // История
+  for(let i=0;i<state.step;i++){
+    const s=obj.steps[i], h=hist[i]||{};
+    addMsg(dialog,'Клиент',s.client,'client');
+    if(h.answer) addMsg(dialog,'Вы',h.answer,'you');
+    if(h.reaction){ const r=document.createElement('div'); r.className='reaction '+(h.ok?'ok':'no'); r.innerHTML='<b>'+(h.ok?'Хорошо':'Не сработало')+'</b>'+h.reaction; dialog.append(r); }
+  }
+
+  // Текущий шаг
+  addMsg(dialog,'Клиент',step.client,'client');
+  const q=document.createElement('div'); q.className='muted'; q.style.margin='6px 0 4px'; q.textContent=step.q; dialog.append(q);
+
+  if(step.input){
+    const ta=document.createElement('textarea'); ta.placeholder='Ваш ответ...'; ta.id='freeInput'; dialog.append(ta);
+    const btn=document.createElement('button'); btn.className='primary'; btn.textContent='Ответить';
+    btn.onclick=()=>{
+      const val=ta.value.trim(); if(!val) return;
+      const low=val.toLowerCase(); const hits=step.keywords.filter(k=>low.includes(k)).length;
+      if(hits>=step.minHits){
+        const h=state.history[obj.id]=state.history[obj.id]||{}; h[state.step]={answer:val, ok:true, reaction:step.reaction};
+        save(); state.step++; if(state.step>=obj.steps.length){ state.completed.add(obj.id); state.screen='done'; save(); } render();
+      } else {
+        const r=document.createElement('div'); r.className='reaction no'; r.innerHTML='<b>Попробуйте ещё</b>'+step.retryHint;
+        const old=dialog.querySelector('.reaction.temp'); if(old) old.remove(); r.classList.add('temp'); dialog.append(r); ta.focus();
+      }
+    };
+    dialog.append(btn);
+    ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); btn.click(); } });
+  } else {
+    step.opts.forEach((opt,idx)=>{
+      const b=document.createElement('button'); b.className='choice'; b.textContent=opt.t;
+      b.onclick=()=>{
+        if(state.history[obj.id]&&state.history[obj.id][state.step]) return;
+        const h=state.history[obj.id]=state.history[obj.id]||{};
+        h[state.step]={answer:opt.t, ok:opt.ok, reaction:opt.ok?opt.why:opt.why};
+        b.classList.add(opt.ok?'good':'bad'); b.disabled=true;
+        const r=document.createElement('div'); r.className='reaction '+(opt.ok?'ok':'no'); r.innerHTML='<b>'+(opt.ok?'Хорошо':'Не сработало')+'</b>'+opt.why; dialog.append(r);
+        if(opt.ok){
+          const next=document.createElement('button'); next.className='primary'; next.textContent='Дальше →';
+          next.onclick=()=>{ state.step++; if(state.step>=obj.steps.length){ state.completed.add(obj.id); state.screen='done'; } save(); render(); };
+          dialog.append(next);
+        } else {
+          const retry=document.createElement('button'); retry.className='secondary'; retry.textContent='Попробовать ещё';
+          retry.style.marginTop='6px';
+          retry.onclick=()=>{ delete state.history[obj.id][state.step]; save(); render(); };
+          dialog.append(retry);
+        }
+        dialog.querySelectorAll('.choice').forEach(c=>{ if(c!==b) c.disabled=true; });
+      };
+      dialog.append(b);
+    });
+  }
+
+  app.append(dialog);
+}
+
+function addMsg(parent, who, text, cls){
+  const d=document.createElement('div'); d.className='msg '+cls;
+  const w=document.createElement('div'); w.className='who'; w.textContent=who;
+  const t=document.createElement('div'); t.textContent=text;
+  d.append(w,t); parent.append(d);
+}
+
+function renderDone(){
+  const obj=OBJECTIONS.find(o=>o.id===state.objId);
+  app.innerHTML='';
+  const card=document.createElement('div'); card.className='card';
+  const h=document.createElement('h2'); h.textContent='Готово'; card.append(h);
+  const p=document.createElement('p'); p.textContent='Возражение «'+obj.title+'» отработано.'; card.append(p);
+  const row=document.createElement('div'); row.className='row';
+  const again=document.createElement('button'); again.className='primary'; again.textContent='Ещё раз';
+  again.onclick=()=>{ state.step=0; state.history[obj.id]={}; state.screen='dialog'; save(); render(); }; row.append(again);
+  const other=document.createElement('button'); other.className='secondary'; other.textContent='Другое возражение';
+  other.onclick=()=>{ state.screen='list'; state.objId=null; state.step=0; render(); }; row.append(other);
+  card.append(row); app.append(card);
+}
+
+load(); render();
+</script>
+</body>
+</html>
